@@ -1,0 +1,156 @@
+{
+  "toxicity": {
+    "assets_total": 134,
+    "volume_gb": 7920.3,
+    "by_type": {
+      "Файлы": 1975.4,
+      "Персональные данные": 557.0,
+      "База данных": 2513.9,
+      "Прочее": 550.4,
+      "Резервная копия": 1994.8,
+      "Журналы": 328.8
+    },
+    "by_department": {
+      "Операционный блок": 3315.9,
+      "HR": 1957.8,
+      "ИТ-департамент": 946.5,
+      "Маркетинг": 647.3,
+      "R&D": 483.4,
+      "Финансовый департамент": 350.3,
+      "Аналитика": 219.1
+    },
+    "compression": {
+      "ratio": 1.543,
+      "potential_gb": 2788.88,
+      "saving_rub_year": 83666.46
+    },
+    "counts": {
+      "duplicate_groups": 10,
+      "duplicate_copies": 11,
+      "backup_assets": 20,
+      "derived_assets": 16,
+      "dark_assets": 32,
+      "overdue_assets": 73,
+      "quality_bad_assets": 40,
+      "missing_fields": 18,
+      "contradictions": 14,
+      "anomalies": 16
+    },
+    "gb": {
+      "duplicate": 360.4,
+      "backup": 1994.8,
+      "derived": 512.8,
+      "redundancy": 2868.0,
+      "dark": 1820.2,
+      "overdue": 4456.2
+    },
+    "freshness": {
+      "avg_age_days": 1112.4,
+      "max_age_days": 2154,
+      "dark_days_threshold": 180,
+      "dark_share": 0.7924
+    },
+    "components": {
+      "volume": 1.0,
+      "redundancy": 0.3621,
+      "freshness": 0.7924,
+      "quality": 0.2985
+    },
+    "weights": {
+      "volume": 0.2,
+      "redundancy": 0.3,
+      "freshness": 0.25,
+      "quality": 0.25
+    },
+    "toxicity_index": 0.5814,
+    "eco_index": 0.4186,
+    "eco_index_100": 41.9,
+    "cost": {
+      "storage_rub_year": 237609.0,
+      "energy_kwh_year": 95.044,
+      "energy_rub_year": 522.74,
+      "co2_kg_year": 42.77,
+      "redundancy_rub_year": 86040.0,
+      "dark_rub_year": 54606.0,
+      "overdue_rub_year": 133686.0,
+      "redundancy_kwh_year": 34.416,
+      "dark_kwh_year": 21.842
+    },
+    "recommendations": [
+      {
+        "type": "duplicates",
+        "title": "Удалить полные дубликаты",
+        "detail": "Найдено 11 копий в 10 группах с одинаковым checksum.",
+        "count": 11,
+        "freed_gb": 360.4,
+        "saving_rub_year": 10812.0
+      },
+      {
+        "type": "dark",
+        "title": "Разобрать «тёмные данные»",
+        "detail": "32 объектов не открывались более 180 дней.",
+        "count": 32,
+        "freed_gb": 1820.2,
+        "saving_rub_year": 54606.0
+      },
+      {
+        "type": "retention",
+        "title": "Исполнить правила хранения",
+        "detail": "73 объектов превысили срок хранения.",
+        "count": 73,
+        "freed_gb": 4456.2,
+        "saving_rub_year": 133686.0
+      },
+      {
+        "type": "compression",
+        "title": "Применить сжатие и дедупликацию",
+        "detail": "Оценка сжимаемости 1.543×; резерв — 2788.9 ГБ без учёта уже выявленных дубликатов.",
+        "count": 134,
+        "freed_gb": 2788.9,
+        "saving_rub_year": 83666.46
+      },
+      {
+        "type": "quality",
+        "title": "Заполнить и проверить метаданные",
+        "detail": "40 записей имеют пропуски, противоречия или аномалии.",
+        "count": 40,
+        "freed_gb": 0.0,
+        "saving_rub_year": 0.0
+      }
+    ],
+    "potential": {
+      "removable_assets": 92,
+      "freed_gb": 5422.9,
+      "saving_rub_year": 162687.0
+    }
+  },
+  "equipment": {
+    "total": 60,
+    "by_status": {
+      "В работе": 38,
+      "В ремонте": 8,
+      "В резерве": 4,
+      "К списанию": 8,
+      "Утилизировано": 2
+    },
+    "by_type": {
+      "Сервер": 8,
+      "ПК": 18,
+      "Ноутбук": 14,
+      "Принтер/МФУ": 5,
+      "Сетевое оборудование": 6,
+      "Система хранения": 5,
+      "Монитор": 4
+    },
+    "to_dispose": 8,
+    "avg_age_years": 4.85,
+    "total_power_w": 16328.6,
+    "energy_kwh_year": 143038.5,
+    "energy_cost_rub_year": 786711.95,
+    "total_weight_kg": 608.6
+  },
+  "potential": {
+    "freed_gb": 5422.9,
+    "saving_rub_year": 162687.0
+  }
+}
