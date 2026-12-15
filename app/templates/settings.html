@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Настройки{% endblock %}
+{% block eyebrow %}Параметры расчёта{% endblock %}
+{% block heading %}Настройки методики{% endblock %}
+{% block subtitle %}Пороги, тарифы и веса групп метрик; изменения сразу влияют на индекс токсичности{% endblock %}
+
+{% block content %}
+{% set groups = [
+  ('Пороги и квота', [('dark_days',''), ('retention_days',''), ('volume_quota_gb','')]),
+  ('Стоимость хранения и энергия', [('storage_cost_per_gb_month',''),
+    ('kwh_per_gb_year',''), ('electricity_tariff_rub_kwh',''), ('co2_kg_per_kwh','')]),
+  ('Веса групп токсичности', [('weight_volume',''), ('weight_redundancy',''),
+    ('weight_freshness',''), ('weight_quality','')]),
+  ('Утилизация', [('transport_cost_rub',''), ('recycle_cost_rub_kg',''),
+    ('disposal_cost_rub_kg',''), ('material_revenue_rub_kg',''), ('co2_avoided_kg_kg','')])
+] %}
+<form method="post" action="/settings" class="form">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {% for title, keys in groups %}
+  <section class="card">
+    <header class="card-head"><div><p class="card-label">Группа параметров</p><h3>{{ title }}</h3></div>
+      {% if title.startswith('Веса') %}<span class="tag">нормализуются автоматически</span>{% endif %}</header>
+    <div class="form-grid">
+      {% for key, _ in keys %}
+      <label class="field"><span>{{ labels.get(key, key) }}</span>
+        <input type="number" step="any" min="0" name="{{ key }}" value="{{ settings.get(key, defaults.get(key, '')) }}"
+               {{ 'disabled' if not can_edit }}>
+        <small class="hint"><code>{{ key }}</code> · по умолчанию {{ defaults.get(key) }}</small>
+      </label>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+  {% if can_edit %}
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">Сохранить настройки</button>
+    <span class="muted">Сумма весов сейчас:
+      {{ (settings.weight_volume + settings.weight_redundancy + settings.weight_freshness + settings.weight_quality)|round(3) }}</span>
+  </div>
+  {% else %}
+  <div class="alert">Только дата-стюард и администратор могут изменять параметры. Вам доступен просмотр.</div>
+  {% endif %}
+</form>
+
+{% if can_edit %}
+<form method="post" action="/settings/reset" onsubmit="return confirm('Вернуть все параметры к значениям по умолчанию?');">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="danger-zone">
+    <div><strong>Сброс методики</strong><small>Все тарифы и веса вернутся к значениям из методики.</small></div>
+    <button class="btn btn-danger" type="submit">Сбросить</button>
+  </div>
+</form>
+{% endif %}
+
+<section class="card">
+  <header class="card-head"><div><p class="card-label">Справка</p><h3>Как считается токсичность</h3></div></header>
+  <div class="formula">
+    <p><code>T = w<sub>объём</sub>·V + w<sub>изб</sub>·R + w<sub>акт</sub>·F + w<sub>кач</sub>·Q</code></p>
+    <p class="muted">V — отношение объёма к квоте; R — доля дубликатов, резервных и производных копий;
+      F — доля тёмных данных и просроченного хранения; Q — доля записей с дефектами метаданных.
+      Индекс экологичности <code>E = 1 − T</code>, в баллах <code>100·E</code>.</p>
+  </div>
+</section>
+{% endblock %}

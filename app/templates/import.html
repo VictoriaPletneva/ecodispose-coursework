@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Импорт{% endblock %}
+{% block eyebrow %}Подключение источников{% endblock %}
+{% block heading %}Импорт инвентаря{% endblock %}
+{% block subtitle %}Загрузка CSV/JSON с метаданными; проверка строк и протокол ошибок{% endblock %}
+
+{% block content %}
+<section class="grid-2">
+  <article class="card">
+    <header class="card-head"><div><p class="card-label">Источник 1</p><h3>Оборудование</h3></div>
+      <a class="link" href="/import/sample/equipment.csv">Скачать шаблон CSV</a></header>
+    <p class="muted">Обязательные поля: <code>inv_number</code>, <code>name</code>. Даты — ГГГГ-ММ-ДД или ДД.ММ.ГГГГ.
+      Подразделения создаются автоматически, владелец ищется по логину.</p>
+    <form method="post" action="/import/equipment" enctype="multipart/form-data" class="form">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label class="dropzone">
+        <input type="file" name="upload" accept=".csv,.json" required>
+        <span>Выберите CSV или JSON (до 5 МБ)</span>
+      </label>
+      <button class="btn btn-primary" type="submit">Импортировать оборудование</button>
+    </form>
+  </article>
+
+  <article class="card">
+    <header class="card-head"><div><p class="card-label">Источник 2</p><h3>Объекты данных</h3></div>
+      <a class="link" href="/import/sample/data.csv">Скачать шаблон CSV</a></header>
+    <p class="muted">Обязательные поля: <code>equipment_inv</code>, <code>name</code>. Если SHA-256 не указан,
+      он рассчитывается по метаданным. Дубликаты выявляются по совпадению контрольной суммы.</p>
+    <form method="post" action="/import/data" enctype="multipart/form-data" class="form">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label class="dropzone">
+        <input type="file" name="upload" accept=".csv,.json" required>
+        <span>Выберите CSV или JSON (до 5 МБ)</span>
+      </label>
+      <button class="btn btn-primary" type="submit">Импортировать данные</button>
+    </form>
+  </article>
+</section>
+
+{% for title, result in [('Оборудование', result_equipment), ('Объекты данных', result_data)] %}
+  {% if result %}
+  <section class="card">
+    <header class="card-head">
+      <div><p class="card-label">Результат импорта</p><h3>{{ title }}</h3></div>
+      <div class="pill-row">
+        <span class="pill pill-good">создано {{ result.created }}</span>
+        <span class="pill">{{ result.total }} строк</span>
+        {% if result.skipped %}<span class="pill pill-warn">пропущено {{ result.skipped }}</span>{% endif %}
+        {% if result.errors %}<span class="pill pill-bad">ошибок {{ result.errors|length }}</span>{% endif %}
+      </div>
+    </header>
+    {% if result.errors %}
+    <div class="table-wrap">
+      <table class="table table-compact">
+        <thead><tr><th>Строка</th><th>Ошибка</th></tr></thead>
+        <tbody>
+        {% for e in result.errors %}<tr><td>{{ e.row }}</td><td class="neg">{{ e.error }}</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="empty">Все строки обработаны без ошибок.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+{% endfor %}
+
+<section class="card">
+  <header class="card-head"><div><p class="card-label">Справочник</p><h3>Допустимые значения</h3></div></header>
+  <div class="grid-3">
+    <div><h4>Типы оборудования</h4><p class="muted">server, pc, laptop, printer, network, storage, monitor, other</p></div>
+    <div><h4>Статусы</h4><p class="muted">in_use, repair, reserve, to_dispose, disposed, recycled</p></div>
+    <div><h4>Типы данных</h4><p class="muted">database, files, backup, logs, personal_data, other</p></div>
+  </div>
+</section>
+{% endblock %}

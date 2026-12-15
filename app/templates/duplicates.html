@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Дубликаты{% endblock %}
+{% block eyebrow %}Избыточность{% endblock %}
+{% block heading %}Полные дубликаты по контрольной сумме{% endblock %}
+{% block subtitle %}Группы объектов с одинаковым SHA-256; лишние копии можно удалить без потери информации{% endblock %}
+{% block actions %}<a class="btn btn-ghost" href="/data">К объектам данных</a>{% endblock %}
+
+{% block content %}
+<section class="kpi-grid kpi-grid-2">
+  <article class="card kpi"><p class="card-label">Групп дубликатов</p><h2>{{ groups|length }}</h2><p class="hint">Совпадает SHA-256 метаданных</p></article>
+  <article class="card kpi"><p class="card-label">Лишний объём</p><h2>{{ total_extra_gb|num(1) }} <small>ГБ</small></h2><p class="hint">Можно освободить, оставив по одной копии</p></article>
+</section>
+
+{% for g in groups %}
+<section class="card">
+  <header class="card-head">
+    <div><p class="card-label">Группа {{ loop.index }}</p><h3><code>{{ g.checksum[:24] }}…</code></h3></div>
+    <span class="badge badge-warn">+{{ g.extra_gb|num(1) }} ГБ лишних</span>
+  </header>
+  <div class="table-wrap">
+    <table class="table table-compact">
+      <thead><tr><th>Наименование</th><th>Оборудование</th><th>Тип</th><th>Объём</th><th>Создан</th><th>Обращение</th><th>Рекомендация</th><th></th></tr></thead>
+      <tbody>
+      {% for a in g.assets %}
+        <tr>
+          <td>{{ a.name }}</td>
+          <td>{% if a.equipment %}<a class="link" href="/equipment/{{ a.equipment.id }}">{{ a.equipment.inv_number }}</a>{% endif %}</td>
+          <td>{{ DATA_TYPE_LABELS.get(a.data_type, a.data_type) }}</td>
+          <td>{{ a.volume_gb|num(1) }} ГБ</td>
+          <td>{{ a.created_at_date|date }}</td>
+          <td>{{ a.last_access_at|date }}</td>
+          <td>{% if loop.first %}<span class="badge badge-good">оставить</span>{% else %}<span class="badge badge-bad">удалить</span>{% endif %}</td>
+          <td>{% if user.role in ('admin', 'owner', 'steward') %}<a class="link" href="/data/{{ a.id }}/edit">Открыть</a>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+<section class="card"><p class="empty">Полных дубликатов не обнаружено.</p></section>
+{% endfor %}
+
+{% if version_groups %}
+<section class="card">
+  <header class="card-head"><div><p class="card-label">Версионность</p><h3>Одноимённые объекты с разными версиями</h3></div>
+    <span class="tag">{{ version_groups|length }} групп</span></header>
+  <div class="table-wrap">
+    <table class="table table-compact">
+      <thead><tr><th>Наименование</th><th>Версия</th><th>Оборудование</th><th>Объём</th><th>Обращение</th><th>Статус</th><th></th></tr></thead>
+      <tbody>
+      {% for g in version_groups %}
+        {% for a in g.assets %}
+        <tr>
+          {% if loop.first %}<td rowspan="{{ g.assets|length }}">{{ g.name }}</td>{% endif %}
+          <td>v{{ a.version }}</td>
+          <td>{% if a.equipment %}{{ a.equipment.inv_number }}{% endif %}</td>
+          <td>{{ a.volume_gb|num(1) }} ГБ</td>
+          <td>{{ a.last_access_at|date }}</td>
+          <td><span class="badge badge-{{ a.status }}">{{ a.status }}</span></td>
+          <td><a class="link" href="/data/{{ a.id }}/edit">Открыть</a></td>
+        </tr>
+        {% endfor %}
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

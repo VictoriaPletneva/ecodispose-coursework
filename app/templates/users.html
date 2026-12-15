@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Пользователи{% endblock %}
+{% block eyebrow %}Администрирование{% endblock %}
+{% block heading %}Пользователи и роли{% endblock %}
+{% block subtitle %}Разграничение доступа: владелец данных, дата-стюард, администратор хранилища, аудитор{% endblock %}
+
+{% block content %}
+<section class="card">
+  <header class="card-head"><div><p class="card-label">Новая учётная запись</p><h3>Создать пользователя</h3></div></header>
+  <form method="post" action="/users/new" class="form">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="form-grid">
+      <label class="field"><span>Логин *</span><input name="username" required placeholder="ivanov"></label>
+      <label class="field"><span>ФИО *</span><input name="full_name" required placeholder="Иванов Иван Иванович"></label>
+      <label class="field"><span>Роль</span>
+        <select name="role">
+          {% for r in roles %}<option value="{{ r }}" {{ 'selected' if r == 'owner' }}>{{ role_titles.get(r, r) }}</option>{% endfor %}
+        </select></label>
+      <label class="field"><span>Пароль * (не короче 6 символов)</span><input type="password" name="password" required minlength="6"></label>
+    </div>
+    <button class="btn btn-primary" type="submit">Создать</button>
+  </form>
+</section>
+
+<section class="card">
+  <header class="card-head"><div><p class="card-label">Всего</p><h3>{{ users|length }} учётных записей</h3></div></header>
+  <div class="table-wrap">
+    <table class="table table-compact">
+      <thead><tr><th>Логин</th><th>ФИО</th><th>Роль и доступ</th><th>Пароль</th><th>Создан</th></tr></thead>
+      <tbody>
+      {% for u in users %}
+        <tr class="{{ 'row-deleted' if not u.is_active }}">
+          <td><code>{{ u.username }}</code>{% if u.id == user.id %}<small class="cell-sub">это вы</small>{% endif %}</td>
+          <td>
+            <form method="post" action="/users/{{ u.id }}/edit" class="row-form">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <input name="full_name" value="{{ u.full_name }}" class="input-compact">
+              <select name="role" class="input-compact">
+                {% for r in roles %}<option value="{{ r }}" {{ 'selected' if u.role == r }}>{{ role_titles.get(r, r) }}</option>{% endfor %}
+              </select>
+              <label class="check-inline check-tiny"><input type="checkbox" name="is_active" {{ 'checked' if u.is_active }}> активен</label>
+              <button class="btn btn-small" type="submit">Сохранить</button>
+            </form>
+          </td>
+          <td>
+            <form method="post" action="/users/{{ u.id }}/password" class="row-form">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <input type="password" name="password" minlength="6" required placeholder="Новый пароль" class="input-compact">
+              <button class="btn btn-small btn-ghost" type="submit">Сменить</button>
+            </form>
+          </td>
+          <td class="nowrap">{{ u.created_at|date }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <header class="card-head"><div><p class="card-label">Матрица прав</p><h3>Кто что может</h3></div></header>
+  <div class="table-wrap">
+    <table class="table table-compact">
+      <thead><tr><th>Роль</th><th>Оборудование</th><th>Данные</th><th>Планы</th><th>Аудит</th><th>Копии</th><th>Пользователи</th></tr></thead>
+      <tbody>
+        <tr><td>Владелец данных</td><td>создание, редактирование своих</td><td>создание, редактирование</td><td>создание черновиков</td><td>—</td><td>—</td><td>—</td></tr>
+        <tr><td>Дата-стюард</td><td>полный CRUD</td><td>полный CRUD</td><td>утверждение и исполнение</td><td>просмотр</td><td>создание и проверка</td><td>—</td></tr>
+        <tr><td>Администратор хранилища</td><td>просмотр</td><td>просмотр</td><td>просмотр</td><td>—</td><td>полный цикл</td><td>—</td></tr>
+        <tr><td>Аудитор</td><td>просмотр</td><td>просмотр</td><td>просмотр</td><td>просмотр</td><td>—</td><td>—</td></tr>
+        <tr><td>Администратор</td><td>все права</td><td>все права</td><td>все права</td><td>просмотр</td><td>все права</td><td>управление</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

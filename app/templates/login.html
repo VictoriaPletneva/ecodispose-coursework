@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Вход{% endblock %}
+{% block content_public %}
+<div class="auth-card">
+  <div class="auth-brand">
+    <span class="brand-mark brand-mark-lg">E</span>
+    <div>
+      <h1>EcoDispose</h1>
+      <p>Планирование утилизации вычислительного оборудования</p>
+    </div>
+  </div>
+  <form method="post" action="/login" class="form">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="field">
+      <span>Логин</span>
+      <input name="username" autocomplete="username" required autofocus>
+    </label>
+    <label class="field">
+      <span>Пароль</span>
+      <input type="password" name="password" autocomplete="current-password" required>
+    </label>
+    <button class="btn btn-primary btn-block" type="submit">Войти</button>
+  </form>
+  <div class="demo-accounts">
+    <p class="muted">Демонстрационные учётные записи</p>
+    <table>
+      <tr><td><code>admin</code></td><td><code>admin123</code></td><td>администратор</td></tr>
+      <tr><td><code>owner</code></td><td><code>owner123</code></td><td>владелец данных</td></tr>
+      <tr><td><code>steward</code></td><td><code>steward123</code></td><td>дата-стюард</td></tr>
+      <tr><td><code>storage</code></td><td><code>storage123</code></td><td>администратор хранилища</td></tr>
+      <tr><td><code>auditor</code></td><td><code>auditor123</code></td><td>аудитор</td></tr>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Резервные копии{% endblock %}
+{% block eyebrow %}Отказоустойчивость{% endblock %}
+{% block heading %}Резервное копирование и восстановление{% endblock %}
+{% block subtitle %}Полные и инкрементальные копии SQLite, контроль целостности по SHA-256{% endblock %}
+
+{% block content %}
+<section class="grid-2">
+  <article class="card">
+    <header class="card-head"><div><p class="card-label">Многоуровневая схема</p><h3>Полная копия</h3></div>
+      <span class="tag">sqlite backup API</span></header>
+    <p class="muted">Копирует всю базу в отдельный файл <code>full_*.db</code> и формирует манифест с числом строк
+      и контрольной суммой SHA-256.</p>
+    <form method="post" action="/backups/full">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="btn btn-primary" type="submit">Создать полную копию</button>
+    </form>
+  </article>
+  <article class="card">
+    <header class="card-head"><div><p class="card-label">Многоуровневая схема</p><h3>Инкрементальная копия</h3></div>
+      <span class="tag">только изменения</span></header>
+    <p class="muted">Выгружает строки, изменённые после предыдущей копии, в JSON-документ. Уменьшает объём
+      и время резервирования.</p>
+    <form method="post" action="/backups/incremental">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="btn btn-primary" type="submit">Создать инкрементальную копию</button>
+    </form>
+  </article>
+</section>
+
+<section class="card">
+  <header class="card-head"><div><p class="card-label">История</p><h3>Зарегистрированные копии</h3></div>
+    <span class="tag">{{ records|length }} записей</span></header>
+  <div class="table-wrap">
+    <table class="table table-compact">
+      <thead><tr><th>Тип</th><th>Создана (UTC)</th><th>Файл</th><th>Размер</th><th>Строки</th><th>SHA-256</th></tr></thead>
+      <tbody>
+      {% for r in records %}
+        <tr>
+          <td><span class="badge {{ 'badge-good' if r.kind == 'full' else 'badge-info' }}">{{ r.kind }}</span></td>
+          <td class="nowrap">{{ r.created_at.replace('T', ' ') }}</td>
+          <td><code>{{ r.path.split('/')[-1] }}</code></td>
+          <td>{{ r.size_bytes|num(0) }} Б</td>
+          <td>{% if r.kind == 'full' %}{{ r.counts }}{% else %}{{ r.counts }}{% endif %}</td>
+          <td><code title="{{ r.sha256 }}">{{ r.sha256[:16] }}…</code></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="empty">Копии ещё не создавались.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <header class="card-head"><div><p class="card-label">Файлы</p><h3>Проверка и восстановление</h3></div>
+    <span class="tag">каталог {{ backup_dir }}</span></header>
+  <div class="table-wrap">
+    <table class="table table-compact">
+      <thead><tr><th>Файл</th><th>Размер</th><th>Действия</th></tr></thead>
+      <tbody>
+      {% for f in files %}
+        <tr>
+          <td><code>{{ f.name }}</code></td>
+          <td>{{ f.size|num(0) }} Б</td>
+          <td class="actions-cell">
+            <form method="post" action="/backups/verify" class="inline-form">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <input type="hidden" name="path" value="{{ f.path }}">
+              <button class="link" type="submit">Проверить SHA-256</button>
+            </form>
+            {% if f.name.endswith('.db') and not f.name.startswith('restored_') %}
+            <form method="post" action="/backups/restore" class="inline-form">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <input type="hidden" name="path" value="{{ f.path }}">
+              <button class="link" type="submit" onclick="return confirm('Восстановить копию в отдельный файл и сверить число строк?');">Восстановить</button>
+            </form>
+            {% endif %}
+            <a class="link" href="/backups/download?path={{ f.path|urlencode }}">Скачать</a>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="3" class="empty">В каталоге нет файлов.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="hint">Восстановление выполняется в новый файл <code>restored_*.db</code>, чтобы не перезаписать рабочую базу.
+    Совпадение количества строк с манифестом подтверждает успешность.</p>
+</section>
+{% endblock %}

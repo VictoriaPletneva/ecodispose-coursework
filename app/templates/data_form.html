@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Редактирование объекта' if asset else 'Новый объект данных' }}{% endblock %}
+{% block eyebrow %}Информационные активы{% endblock %}
+{% block heading %}{{ 'Редактирование объекта данных' if asset else 'Новый объект данных' }}{% endblock %}
+{% block subtitle %}Метаданные нужны для расчёта токсичности: объём, актуальность, дубликаты и качество{% endblock %}
+{% block actions %}<a class="btn btn-ghost" href="/data">К списку</a>{% endblock %}
+
+{% macro value(field, default='') -%}
+  {%- set v = form.get(field) if form else none -%}
+  {%- if v is none and asset -%}{%- set v = asset|attr(field) -%}{%- endif -%}
+  {{- v if v is not none else default -}}
+{%- endmacro %}
+
+{% block content %}
+<form method="post" action="{{ '/data/' ~ asset.id ~ '/edit' if asset else '/data/new' }}" class="form">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <section class="card">
+    <div class="form-grid">
+      <label class="field"><span>Оборудование-носитель *</span>
+        <select name="equipment_id" required>
+          <option value="">— выберите —</option>
+          {% for e in equipment %}
+          <option value="{{ e.id }}" {{ 'selected' if value('equipment_id')|string == e.id|string }}>{{ e.inv_number }} · {{ e.name }}</option>
+          {% endfor %}
+        </select></label>
+      <label class="field"><span>Наименование объекта *</span>
+        <input name="name" required value="{{ value('name') }}" placeholder="Бухгалтерская база"></label>
+      <label class="field"><span>Тип данных</span>
+        <select name="data_type">
+          {% for key, label in data_types.items() %}
+          <option value="{{ key }}" {{ 'selected' if value('data_type', 'files') == key }}>{{ label }}</option>
+          {% endfor %}
+        </select></label>
+      <label class="field"><span>Объём, ГБ</span>
+        <input type="number" min="0" step="0.1" name="volume_gb" value="{{ value('volume_gb', 0) }}"></label>
+      <label class="field"><span>Владелец (ФИО)</span>
+        <input name="owner" value="{{ value('owner') }}" placeholder="Иванов И.И."></label>
+      <label class="field"><span>Количество копий</span>
+        <input type="number" min="1" step="1" name="copies_count" value="{{ value('copies_count', 1) }}"></label>
+      <label class="field"><span>Версия</span>
+        <input value="v{{ asset.version if asset else 1 }}" disabled>
+        <small class="hint">Новая версия создаётся при каждом сохранении</small></label>
+      <label class="field"><span>Дата создания</span>
+        <input type="date" name="created_at_date" value="{{ value('created_at_date')|string }}"></label>
+      <label class="field"><span>Последнее обращение</span>
+        <input type="date" name="last_access_at" value="{{ value('last_access_at')|string }}"></label>
+      <label class="field"><span>Хранить до</span>
+        <input type="date" name="retention_until" value="{{ value('retention_until')|string }}"></label>
+      <label class="field"><span>Проблемы качества (шт.)</span>
+        <input type="number" min="0" step="1" name="quality_issues" value="{{ value('quality_issues', 0) }}"></label>
+      <label class="field"><span>Статус</span>
+        <select name="status">
+          {% for key in ['active', 'archived', 'deleted'] %}
+          <option value="{{ key }}" {{ 'selected' if value('status', 'active') == key }}>{{ key }}</option>
+          {% endfor %}
+        </select></label>
+      <label class="field"><span>Контрольная сумма SHA-256</span>
+        <input name="checksum" value="{{ value('checksum') }}" placeholder="Оставьте пустым — рассчитается автоматически"></label>
+    </div>
+    <div class="check-row">
+      <label class="check-inline"><input type="checkbox" name="is_backup" {{ 'checked' if value('is_backup') in (true, 1, '1', 'on') }}> резервная копия</label>
+      <label class="check-inline"><input type="checkbox" name="is_derived" {{ 'checked' if value('is_derived') in (true, 1, '1', 'on') }}> производный набор</label>
+    </div>
+    <label class="field"><span>Примечания</span>
+      <textarea name="notes" rows="3">{{ value('notes') }}</textarea></label>
+    {% if asset %}<p class="hint">Дубликаты определяются по совпадению SHA-256. Безопасное удаление доступно из списка.</p>{% endif %}
+  </section>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">{{ 'Сохранить' if asset else 'Добавить объект' }}</button>
+    <a class="btn btn-ghost" href="/data">Отмена</a>
+  </div>
+</form>
+
+{% if asset and asset.versions %}
+<section class="card">
+  <header class="card-head"><div><p class="card-label">История</p><h3>Версии объекта</h3></div>
+    <span class="tag">текущая — v{{ asset.version }}</span></header>
+  <div class="table-wrap">
+    <table class="table table-compact">
+      <thead><tr><th>Версия</th><th>Наименование</th><th>Объём</th><th>Владелец</th><th>Статус</th><th>Зафиксирована</th></tr></thead>
+      <tbody>
+      {% for v in asset.versions|reverse %}
+        <tr>
+          <td>v{{ v.version }}</td>
+          <td>{{ v.name }}</td>
+          <td>{{ v.volume_gb|num(1) }} ГБ</td>
+          <td>{{ v.owner or '—' }}</td>
+          <td>{{ v.status }}</td>
+          <td>{{ v.created_at|date }}</td>
+        </tr>
+      {% endfor %}
+        <tr class="row-current">
+          <td>v{{ asset.version }}</td>
+          <td>{{ asset.name }}</td>
+          <td>{{ asset.volume_gb|num(1) }} ГБ</td>
+          <td>{{ asset.owner or '—' }}</td>
+          <td>{{ asset.status }}</td>
+          <td>текущая</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

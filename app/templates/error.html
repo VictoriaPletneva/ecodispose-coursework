@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ code }}{% endblock %}
+{% block eyebrow %}Ошибка {{ code }}{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block subtitle %}{{ message }}{% endblock %}
+{% block content %}
+<section class="card error-card">
+  <div class="error-code">{{ code }}</div>
+  <p>{{ message }}</p>
+  <div class="form-actions">
+    <a class="btn btn-primary" href="/">На главную</a>
+    <a class="btn btn-ghost" href="javascript:history.back()">Назад</a>
+  </div>
+</section>
+{% endblock %}
+{% block content_public %}
+<main class="auth-shell">
+  <div class="auth-card error-card">
+    <div class="error-code">{{ code }}</div>
+    <h1>{{ title }}</h1>
+    <p>{{ message }}</p>
+    <a class="btn btn-primary" href="/login">Войти</a>
+  </div>
+</main>
+{% endblock %}

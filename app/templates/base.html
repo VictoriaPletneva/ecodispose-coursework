@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}EcoDispose{% endblock %} · EcoDispose</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% if user %}
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="/">
+      <span class="brand-mark">E</span>
+      <span class="brand-text">EcoDispose<small>утилизация ИТ-активов</small></span>
+    </a>
+    <nav class="nav">
+      <a class="nav-link {{ 'is-active' if request.url.path == '/' }}" href="/">Обзор</a>
+      <a class="nav-link {{ 'is-active' if request.url.path.startswith('/equipment') }}" href="/equipment">Оборудование</a>
+      <a class="nav-link {{ 'is-active' if request.url.path.startswith('/data') }}" href="/data">Данные</a>
+      <a class="nav-link {{ 'is-active' if request.url.path.startswith('/disposal') }}" href="/disposal">Утилизация</a>
+      {% if user.role in ('admin', 'steward', 'owner') %}
+      <a class="nav-link {{ 'is-active' if request.url.path.startswith('/import') }}" href="/import">Импорт</a>
+      {% endif %}
+      <a class="nav-link {{ 'is-active' if request.url.path.startswith('/reports') }}" href="/reports">Отчёты</a>
+      <div class="nav-sep"></div>
+      {% if user.role in ('admin', 'steward', 'auditor') %}
+      <a class="nav-link {{ 'is-active' if request.url.path.startswith('/audit') }}" href="/audit">Журнал аудита</a>
+      {% endif %}
+      {% if user.role in ('admin', 'steward', 'storage_admin') %}
+      <a class="nav-link {{ 'is-active' if request.url.path.startswith('/backups') }}" href="/backups">Резервные копии</a>
+      {% endif %}
+      {% if user.role == 'admin' %}
+      <a class="nav-link {{ 'is-active' if request.url.path.startswith('/users') }}" href="/users">Пользователи</a>
+      {% endif %}
+      <a class="nav-link {{ 'is-active' if request.url.path.startswith('/settings') }}" href="/settings">Настройки</a>
+      <a class="nav-link {{ 'is-active' if request.url.path.startswith('/about') }}" href="/about">О программе</a>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="user-chip">
+        <span class="avatar">{{ user.full_name[:1] }}</span>
+        <span><strong>{{ user.full_name }}</strong><small>{{ ROLE_TITLES.get(user.role, user.role) }}</small></span>
+      </div>
+      <a class="logout" href="/logout">Выйти</a>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">{% block eyebrow %}EcoDispose{% endblock %}</p>
+        <h1>{% block heading %}{% endblock %}</h1>
+        <p class="subtitle">{% block subtitle %}{% endblock %}</p>
+      </div>
+      <div class="topbar-actions">{% block actions %}{% endblock %}</div>
+    </header>
+
+    {% with messages = flashes %}
+      {% if messages %}
+      <div class="flashes">
+        {% for m in messages %}
+        <div class="flash flash-{{ m.category }}">{{ m.message }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+    <footer class="footer">
+      EcoDispose · курсовая работа по дисциплине «Экология данных» · 2026
+    </footer>
+  </main>
+</div>
+{% else %}
+  {% block auth_content %}
+  <main class="auth-shell">
+    {% with messages = flashes %}
+      {% if messages %}
+      <div class="flashes">
+        {% for m in messages %}<div class="flash flash-{{ m.category }}">{{ m.message }}</div>{% endfor %}
+      </div>
+      {% endif %}
+    {% endwith %}
+    {% block content_public %}{% endblock %}
+  </main>
+  {% endblock %}
+{% endif %}
+<script src="/static/js/charts.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}О программе{% endblock %}
+{% block eyebrow %}Сведения{% endblock %}
+{% block heading %}О программе EcoDispose{% endblock %}
+{% block subtitle %}Учебный программный комплекс для планирования утилизации вычислительного оборудования{% endblock %}
+
+{% block content %}
+<section class="grid-2">
+  <article class="card">
+    <header class="card-head"><div><p class="card-label">Назначение</p><h3>Что решает система</h3></div></header>
+    <p>EcoDispose объединяет инвентаризацию вычислительной техники, учёт информационных объектов на носителях,
+      расчёт токсичности данных по четырём группам и формирование планов утилизации. Система показывает,
+      какие активы пора выводить из эксплуатации, сколько места и денег освобождает очистка данных,
+      какие меры требуются для безопасного уничтожения персональных данных.</p>
+    <p>Предметная область: жизненный цикл ИТ-активов организации от ввода в эксплуатацию до переработки.
+      Объект исследования — процесс утилизации вычислительного оборудования; предмет — методы оценки
+      состояния парка и токсичности накопленных данных.</p>
+  </article>
+
+  <article class="card">
+    <header class="card-head"><div><p class="card-label">Автор</p><h3>Разработчик</h3></div></header>
+    <dl class="definition">
+      <div><dt>Студент</dt><dd>Плетнева Виктория</dd></div>
+      <div><dt>Группа</dt><dd>09.03.03 «Прикладная информатика», группа ______</dd></div>
+      <div><dt>Учебное заведение</dt><dd>Финансовый университет при Правительстве Российской Федерации</dd></div>
+      <div><dt>Контакты</dt><dd>vpletnevaa@ozon.ru</dd></div>
+      <div><dt>Дисциплина</dt><dd>Экология данных</dd></div>
+      <div><dt>Тема</dt><dd>Система планирования утилизации вычислительного оборудования организации</dd></div>
+      <div><dt>Опыт</dt><dd>Python, SQL, PostgreSQL, JupyterHub, GeoPandas, FastAPI, SQLAlchemy; анализ данных и геоаналитика последней мили.</dd></div>
+      <div><dt>Период работы</dt><dd>октябрь 2026 — декабрь 2026</dd></div>
+      <div><dt>Версия</dt><dd>1.0.0</dd></div>
+    </dl>
+  </article>
+</section>
+
+<section class="card">
+  <header class="card-head"><div><p class="card-label">Архитектура</p><h3>Технологический стек</h3></div></header>
+  <div class="grid-3">
+    <div class="stack-item"><strong>FastAPI + Uvicorn</strong><p>HTTP-маршруты, зависимости, сессии, шаблоны Jinja2.</p></div>
+    <div class="stack-item"><strong>SQLAlchemy 2 + SQLite</strong><p>Реляционное ядро: пользователи, оборудование, данные, планы, настройки.</p></div>
+    <div class="stack-item"><strong>TinyDB</strong><p>Документное NoSQL-хранилище для аудита, манифестов копий и истории метрик.</p></div>
+    <div class="stack-item"><strong>scrypt</strong><p>Соль и криптографический хеш пароля; открытые пароли не хранятся.</p></div>
+    <div class="stack-item"><strong>CSRF + RBAC</strong><p>Токен в сессии и формах, роли: владелец, стюард, хранилище, аудитор, админ.</p></div>
+    <div class="stack-item"><strong>SQLite backup API</strong><p>Полные копии, инкрементальные JSON-дельты, SHA-256 и проверка восстановления.</p></div>
+  </div>
+</section>
+
+<section class="card">
+  <header class="card-head"><div><p class="card-label">Реализация требований</p><h3>Контрольный список</h3></div></header>
+  <div class="checklist">
+    <span>Python 3 и SQL</span><span>ORM SQLAlchemy</span><span>NoSQL TinyDB</span>
+    <span>Веб-интерфейс</span><span>Хеши паролей с солью</span><span>Инвентаризация метаданных</span>
+    <span>SHA-256 контрольные суммы</span><span>CRUD и аудит</span><span>Поиск и сортировка</span>
+    <span>Дубликаты и тёмные данные</span><span>Четыре группы метрик</span><span>Интегральный индекс</span>
+    <span>Рекомендации и эффект</span><span>Правила хранения</span><span>Безопасное удаление</span>
+    <span>Роли и права</span><span>Полные и инкрементальные копии</span><span>Восстановление</span>
+    <span>Статистика и графики</span><span>Стоимость и энергия</span><span>Экспорт CSV</span>
+  </div>
+</section>
+
+<section class="card">
+  <header class="card-head"><div><p class="card-label">Ограничения</p><h3>Учебный характер</h3></div></header>
+  <p class="muted">Приложение использует SQLite и встраиваемую TinyDB, рассчитано на один узел и демонстрационный
+    набор данных. Для промышленной эксплуатации требуется PostgreSQL, внешнее объектное хранилище резервных
+    копий, централизованная аутентификация и журналирование в отдельном контуре.</p>
+</section>
+{% endblock %}

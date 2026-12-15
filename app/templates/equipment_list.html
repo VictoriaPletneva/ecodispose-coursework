@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Оборудование{% endblock %}
+{% block body_class %}page-equipment{% endblock %}
+{% block eyebrow %}Реестр активов{% endblock %}
+{% block heading %}Вычислительное оборудование{% endblock %}
+{% block subtitle %}Инвентарный учёт, состояние, приоритет списания и рекомендуемый способ утилизации{% endblock %}
+{% block actions %}
+  {% if user.role in ('admin', 'owner', 'steward') %}
+  <a class="btn btn-primary" href="/equipment/new">Добавить оборудование</a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="card">
+  <form class="filters" method="get" action="/equipment">
+    <label class="field field-inline">
+      <span>Поиск</span>
+      <input name="q" value="{{ q }}" placeholder="Инв. №, название, модель, подразделение">
+    </label>
+    <label class="field field-inline">
+      <span>Статус</span>
+      <select name="status">
+        <option value="">Все</option>
+        {% for key, label in statuses.items() %}
+        <option value="{{ key }}" {{ 'selected' if status == key }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field field-inline">
+      <span>Сортировка</span>
+      <select name="sort">
+        {% for key, label in [('priority','По приоритету'),('age','По возрасту'),('condition','По состоянию'),
+                              ('cost','По стоимости'),('name','По названию'),('inv','По инв. номеру')] %}
+        <option value="{{ key }}" {{ 'selected' if sort == key }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="filter-buttons">
+      <button class="btn btn-primary" type="submit">Применить</button>
+      <a class="btn btn-ghost" href="/equipment">Сбросить</a>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <header class="card-head">
+    <div><p class="card-label">Найдено</p><h3>{{ rows|length }} единиц</h3></div>
+    <span class="tag">приоритет 0…100</span>
+  </header>
+  <div class="table-wrap">
+    <table class="table table-compact">
+      <thead>
+        <tr>
+          <th>Инв. №</th><th>Наименование</th><th>Тип</th><th>Подразделение</th>
+          <th>Статус</th><th>Ввод</th><th>Возраст</th><th>Состояние</th>
+          <th>Приоритет</th><th>Рекомендация</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for row in rows %}
+        {% set e = row.e %}{% set info = row.info %}
+        <tr>
+          <td><a class="link strong" href="/equipment/{{ e.id }}">{{ e.inv_number }}</a></td>
+          <td>{{ e.name }}<small class="cell-sub">{{ e.manufacturer }} {{ e.model }}</small></td>
+          <td>{{ TYPE_LABELS.get(e.type, e.type) }}</td>
+          <td>{{ e.department.name if e.department else '—' }}</td>
+          <td><span class="badge badge-{{ e.status }}">{{ STATUS_LABELS.get(e.status, e.status) }}</span></td>
+          <td>{{ e.commissioned_at|date }}</td>
+          <td>{{ info.age_years }} лет</td>
+          <td><span class="condition c{{ e.condition_score }}">{{ e.condition_score }}/5</span></td>
+          <td><div class="score"><span style="width: {{ info.priority * 100 }}%"></span><em>{{ (info.priority * 100)|round(0) }}</em></div></td>
+          <td>
+            <span class="badge badge-soft">{{ info.recommended_method_label }}</span>
+            {% if info.data_sanitization_required %}<span class="badge badge-bad" title="Персональные данные">PD</span>{% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="10" class="empty">Ничего не найдено. Измените условия фильтра.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

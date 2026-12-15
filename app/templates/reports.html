@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Отчёты{% endblock %}
+{% block eyebrow %}Выгрузки{% endblock %}
+{% block heading %}Отчёты и экспорт{% endblock %}
+{% block subtitle %}CSV с разделителем «точка с запятой» и BOM — открывается в Excel без настройки кодировки{% endblock %}
+
+{% block content %}
+<section class="kpi-grid kpi-grid-4">
+  <article class="card kpi"><p class="card-label">Индекс эко</p><h2>{{ data.toxicity.eco_index_100|round(1) }}</h2><p class="hint">из 100</p></article>
+  <article class="card kpi"><p class="card-label">Объём</p><h2>{{ data.toxicity.volume_gb|num(1) }} <small>ГБ</small></h2><p class="hint">{{ data.toxicity.assets_total }} объектов</p></article>
+  <article class="card kpi"><p class="card-label">Оборудование</p><h2>{{ data.equipment.total }}</h2><p class="hint">{{ data.equipment.to_dispose }} к списанию</p></article>
+  <article class="card kpi"><p class="card-label">Экономия</p><h2>{{ data.potential_saving_rub_year|money }}</h2><p class="hint">потенциал в год</p></article>
+</section>
+
+<section class="grid-2">
+  <article class="card">
+    <header class="card-head"><div><p class="card-label">Инвентарь</p><h3>Выгрузки</h3></div></header>
+    <div class="download-list">
+      <a class="download" href="/reports/equipment.csv"><strong>Оборудование</strong><span>Инвентарные карточки, состояние, стоимость, SHA-256</span><em>CSV →</em></a>
+      <a class="download" href="/reports/data.csv"><strong>Объекты данных</strong><span>Метаданные, объёмы, сроки хранения, контрольные суммы</span><em>CSV →</em></a>
+      <a class="download" href="/reports/disposal.csv"><strong>Планы утилизации</strong><span>Способы, статусы, сметы, CO₂, подрядчики</span><em>CSV →</em></a>
+      <a class="download" href="/reports/summary.csv"><strong>Сводка метрик</strong><span>Индексы, объёмы, экономия, энергия и выбросы</span><em>CSV →</em></a>
+    </div>
+  </article>
+
+  <article class="card">
+    <header class="card-head"><div><p class="card-label">Сводка</p><h3>Ключевые показатели на {{ today }}</h3></div></header>
+    <dl class="definition">
+      <div><dt>Индекс токсичности</dt><dd>{{ data.toxicity.toxicity_index }}</dd></div>
+      <div><dt>Индекс экологичности</dt><dd>{{ data.toxicity.eco_index }}</dd></div>
+      <div><dt>Дубликаты</dt><dd>{{ data.toxicity.gb.duplicate|num(1) }} ГБ</dd></div>
+      <div><dt>Тёмные данные</dt><dd>{{ data.toxicity.gb.dark|num(1) }} ГБ</dd></div>
+      <div><dt>Просроченное хранение</dt><dd>{{ data.toxicity.gb.overdue|num(1) }} ГБ</dd></div>
+      <div><dt>Стоимость хранения</dt><dd>{{ data.toxicity.cost.storage_rub_year|money }}/год</dd></div>
+      <div><dt>Из них избыточные</dt><dd>{{ data.toxicity.cost.redundancy_rub_year|money }}/год</dd></div>
+      <div><dt>Из них тёмные</dt><dd>{{ data.toxicity.cost.dark_rub_year|money }}/год</dd></div>
+      <div><dt>Из них просроченные</dt><dd>{{ data.toxicity.cost.overdue_rub_year|money }}/год</dd></div>
+      <div><dt>Электроэнергия данных</dt><dd>{{ data.toxicity.cost.energy_kwh_year|num(0) }} кВт·ч/год</dd></div>
+      <div><dt>CO₂ от хранения</dt><dd>{{ data.toxicity.cost.co2_kg_year|num(1) }} кг/год</dd></div>
+      <div><dt>Сжимаемость</dt><dd>{{ data.toxicity.compression.ratio }}× · {{ data.toxicity.compression.potential_gb|num(1) }} ГБ</dd></div>
+      <div><dt>Потенциал освобождения</dt><dd>{{ data.potential_freed_gb|num(1) }} ГБ</dd></div>
+    </dl>
+  </article>
+</section>
+{% endblock %}

@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}Обзор{% endblock %}
+{% block eyebrow %}Главный экран{% endblock %}
+{% block heading %}Экологический профиль ИТ-парка{% endblock %}
+{% block subtitle %}Инвентаризация, токсичность данных и готовность оборудования к утилизации{% endblock %}
+{% block actions %}
+  <a class="btn btn-ghost" href="/reports">Отчёты</a>
+  <a class="btn btn-primary" href="/disposal">Кандидаты на списание</a>
+{% endblock %}
+
+{% block content %}
+<section class="kpi-grid">
+  <article class="card kpi kpi-hero">
+    <div class="ring" style="--p: {{ tox.eco_index_100 }}">
+      <div class="ring-inner">
+        <strong>{{ tox.eco_index_100|round(1) }}</strong>
+        <span>индекс эко</span>
+      </div>
+    </div>
+    <div>
+      <p class="card-label">Интегральный индекс</p>
+      <h2>{{ tox.eco_index_100|round(1) }} / 100</h2>
+      <p class="muted">Токсичность {{ tox.toxicity_index }} · 0 — идеально, 1 — критично</p>
+      <div class="pill-row">
+        <span class="pill {{ 'pill-good' if tox.eco_index >= 0.7 else 'pill-warn' if tox.eco_index >= 0.45 else 'pill-bad' }}">
+          {{ 'устойчиво' if tox.eco_index >= 0.7 else 'требует внимания' if tox.eco_index >= 0.45 else 'критично' }}
+        </span>
+      </div>
+    </div>
+  </article>
+
+  <article class="card kpi">
+    <p class="card-label">Объём данных</p>
+    <h2>{{ tox.volume_gb|num(1) }} <small>ГБ</small></h2>
+    <p class="muted">{{ tox.assets_total }} объектов на {{ eq.total }} единицах оборудования</p>
+    <div class="mini-bar"><span style="width: {{ [tox.components.volume * 100, 100]|min }}%"></span></div>
+    <p class="hint">Занято {{ (tox.components.volume * 100)|round(1) }}% квоты</p>
+  </article>
+
+  <article class="card kpi">
+    <p class="card-label">Потенциал освобождения</p>
+    <h2>{{ d.potential_freed_gb|num(1) }} <small>ГБ</small></h2>
+    <p class="muted">Экономия {{ d.potential_saving_rub_year|money }} в год</p>
+    <p class="hint">Дубликаты, тёмные данные и просроченное хранение</p>
+  </article>
+
+  <article class="card kpi">
+    <p class="card-label">К списанию</p>
+    <h2>{{ eq.to_dispose }} <small>ед.</small></h2>
+    <p class="muted">Средний возраст парка {{ eq.avg_age_years }} лет</p>
+    <p class="hint">Энергопотребление {{ eq.energy_kwh_year|num(0) }} кВт·ч/год</p>
+  </article>
+</section>
+
+<section class="grid-2">
+  <article class="card">
+    <header class="card-head">
+      <div><p class="card-label">Структура токсичности</p><h3>Четыре группы метрик</h3></div>
+      <span class="tag">веса настраиваются</span>
+    </header>
+    {% set comps = [
+      ('volume', 'Объём', 'Заполнение квоты хранения'),
+      ('redundancy', 'Избыточность', 'Дубликаты, резервные и производные копии'),
+      ('freshness', 'Актуальность', 'Тёмные данные и просроченное хранение'),
+      ('quality', 'Качество', 'Пропуски, противоречия, аномалии')] %}
+    <div class="component-list">
+      {% for key, name, desc in comps %}
+      <div class="component">
+        <div class="component-head">
+          <span><strong>{{ name }}</strong><small>{{ desc }}</small></span>
+          <span class="component-value">{{ (tox.components[key] * 100)|round(1) }}%</span>
+        </div>
+        <div class="track"><span class="fill fill-{{ key }}" style="width: {{ [tox.components[key] * 100, 100]|min }}%"></span></div>
+        <p class="hint">Вес {{ tox.weights[key] }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </article>
+
+  <article class="card">
+    <header class="card-head">
+      <div><p class="card-label">Динамика</p><h3>Индекс эко за 30 снимков</h3></div>
+      <span class="tag">TinyDB</span>
+    </header>
+    <canvas id="historyChart" height="220" data-history='{{ history_json|tojson }}'></canvas>
+    <p class="hint">Снимок метрик сохраняется один раз в сутки; при первом запуске добавляется демонстрационная история.</p>
+  </article>
+</section>
+
+<section class="grid-2">
+  <article class="card">
+    <header class="card-head">
+      <div><p class="card-label">Рекомендации</p><h3>Что сделать в первую очередь</h3></div>
+      <span class="tag">{{ tox.recommendations|length }} мер</span>
+    </header>
+    {% if tox.recommendations %}
+    <div class="recommendations">
+      {% for r in tox.recommendations %}
+      <div class="recommendation rec-{{ r.type }}">
+        <div>
+          <strong>{{ r.title }}</strong>
+          <p>{{ r.detail }}</p>
+        </div>
+        <div class="rec-metrics">
+          {% if r.freed_gb %}<span>{{ r.freed_gb|num(1) }} ГБ</span>{% endif %}
+          {% if r.saving_rub_year %}<small>{{ r.saving_rub_year|money }}/год</small>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty">Критичных проблем не найдено — данные в хорошем состоянии.</p>
+    {% endif %}
+  </article>
+
+  <article class="card">
+    <header class="card-head">
+      <div><p class="card-label">Парк оборудования</p><h3>Статусы и типы</h3></div>
+      <a class="link" href="/equipment">Вся таблица →</a>
+    </header>
+    <div class="chart-row">
+      <div class="chart-box"><canvas id="statusChart" height="190" data-status='{{ status_json|tojson }}'></canvas></div>
+      <div class="chart-box"><canvas id="typeChart" height="190" data-types='{{ type_json|tojson }}'></canvas></div>
+    </div>
+    <div class="stat-strip">
+      <div><span>{{ eq.total }}</span><small>всего</small></div>
+      <div><span>{{ eq.total_power_w|num(0) }}</span><small>Вт активных</small></div>
+      <div><span>{{ eq.energy_cost_rub_year|money }}</span><small>энергия/год</small></div>
+      <div><span>{{ eq.total_weight_kg|num(0) }}</span><small>кг к утилизации</small></div>
+    </div>
+  </article>
+</section>
+
+<section class="card">
+  <header class="card-head">
+    <div><p class="card-label">Приоритет списания</p><h3>Первые кандидаты</h3></div>
+    <a class="link" href="/disposal">Все кандидаты →</a>
+  </header>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Инв. №</th><th>Наименование</th><th>Тип</th><th>Возраст</th><th>Приоритет</th><th>Рекомендация</th><th>Эффект</th></tr></thead>
+      <tbody>
+      {% for c in eq.candidates[:8] %}
+        <tr>
+          <td><a class="link" href="/equipment/{{ c.id }}">{{ c.inv_number }}</a></td>
+          <td>{{ c.name }}</td>
+          <td>{{ c.type }}</td>
+          <td>{{ c.age_years }} лет</td>
+          <td><div class="score"><span style="width: {{ c.priority * 100 }}%"></span><em>{{ (c.priority * 100)|round(0) }}</em></div></td>
+          <td><span class="badge badge-soft">{{ c.method_label }}</span>{% if c.sanitization %} <span class="badge badge-bad">PD</span>{% endif %}</td>
+          <td>{{ c.net_benefit|money }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="empty">Кандидатов нет.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>EcoCharts.dashboard();</script>
+{% endblock %}

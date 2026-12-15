@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Данные{% endblock %}
+{% block eyebrow %}Информационные активы{% endblock %}
+{% block heading %}Объекты данных на носителях{% endblock %}
+{% block subtitle %}Метаданные, объём, владельцы, контрольные суммы и признаки токсичности{% endblock %}
+{% block actions %}
+  {% if user.role in ('admin', 'owner', 'steward') %}
+  <a class="btn btn-primary" href="/data/new">Добавить объект</a>
+  {% endif %}
+  <a class="btn btn-ghost" href="/data/duplicates">Дубликаты</a>
+{% endblock %}
+
+{% block content %}
+<section class="kpi-grid kpi-grid-4">
+  <article class="card kpi"><p class="card-label">Объём активных данных</p><h2>{{ total_gb|num(1) }} <small>ГБ</small></h2><p class="hint">Без учёта помеченных удалёнными</p></article>
+  <article class="card kpi"><p class="card-label">Групп дубликатов</p><h2>{{ duplicate_groups }}</h2><p class="hint">Одинаковый SHA-256</p></article>
+  <article class="card kpi"><p class="card-label">Порог тёмных данных</p><h2>{{ dark_days }} <small>дней</small></h2><p class="hint">Настраивается в параметрах</p></article>
+  <article class="card kpi"><p class="card-label">Найдено записей</p><h2>{{ rows|length }}</h2><p class="hint">По текущему фильтру</p></article>
+</section>
+
+<section class="card">
+  <form class="filters" method="get" action="/data">
+    <label class="field field-inline"><span>Поиск</span>
+      <input name="q" value="{{ q }}" placeholder="Название, владелец, инв. №"></label>
+    <label class="field field-inline"><span>Тип</span>
+      <select name="data_type"><option value="">Все</option>
+        {% for key, label in data_types.items() %}<option value="{{ key }}" {{ 'selected' if data_type == key }}>{{ label }}</option>{% endfor %}
+      </select></label>
+    <label class="field field-inline"><span>Статус</span>
+      <select name="status"><option value="">Все</option>
+        {% for key in ['active', 'archived', 'deleted'] %}<option value="{{ key }}" {{ 'selected' if status == key }}>{{ key }}</option>{% endfor %}
+      </select></label>
+    <label class="check-inline"><input type="checkbox" name="duplicates" value="1" {{ 'checked' if duplicates }}> только дубликаты</label>
+    <div class="filter-buttons">
+      <button class="btn btn-primary" type="submit">Применить</button>
+      <a class="btn btn-ghost" href="/data">Сбросить</a>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <div class="table-wrap">
+    <table class="table table-compact">
+      <thead><tr><th>Наименование</th><th>Оборудование</th><th>Тип</th><th>Объём</th><th>Владелец</th>
+        <th>Версия</th><th>Обращение</th><th>Хранить до</th><th>Флаги</th><th>Статус</th><th></th></tr></thead>
+      <tbody>
+      {% for row in rows %}
+        {% set a = row.a %}
+        <tr class="{{ 'row-deleted' if a.status == 'deleted' }}">
+          <td>{{ a.name }}<small class="cell-sub"><code>{{ a.checksum[:16] }}…</code></small></td>
+          <td>{% if a.equipment %}<a class="link" href="/equipment/{{ a.equipment.id }}">{{ a.equipment.inv_number }}</a>{% else %}—{% endif %}</td>
+          <td>{{ data_types.get(a.data_type, a.data_type) }}</td>
+          <td>{{ a.volume_gb|num(1) }} ГБ</td>
+          <td>{{ a.owner or '—' }}</td>
+          <td>v{{ a.version }}</td>
+          <td>{{ a.last_access_at|date }}</td>
+          <td>{{ a.retention_until|date }}</td>
+          <td class="flags">
+            {% if row.dark %}<span class="badge badge-warn" title="Нет обращений дольше порога">тёмные</span>{% endif %}
+            {% if row.overdue %}<span class="badge badge-bad">срок</span>{% endif %}
+            {% if row.duplicate %}<span class="badge badge-info">дубль</span>{% endif %}
+            {% if a.is_backup %}<span class="badge badge-soft">backup</span>{% endif %}
+            {% if a.quality_issues %}<span class="badge badge-warn">качество</span>{% endif %}
+          </td>
+          <td><span class="badge badge-{{ a.status }}">{{ a.status }}</span></td>
+          <td class="actions-cell">
+            {% set can_edit = user.role in ('admin', 'owner', 'steward') %}
+            {% set can_execute = user.role in ('admin', 'steward', 'storage_admin') %}
+            {% if can_edit %}
+            <a class="link" href="/data/{{ a.id }}/edit">Изменить</a>
+            {% endif %}
+            {% if can_execute %}
+            <form method="post" action="/data/{{ a.id }}/status" class="inline-form">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              {% if a.status == 'deleted' %}
+              <button class="link" name="action" value="restore" type="submit">Восстановить</button>
+              {% else %}
+              <button class="link" name="action" value="archive" type="submit">В архив</button>
+              <button class="link link-danger" name="action" value="delete" type="submit"
+                      onclick="return confirm('Пометить объект удалённым? Освободится {{ a.volume_gb }} ГБ. Действие попадёт в аудит.');">Удалить</button>
+              {% endif %}
+            </form>
+            {% if a.status == 'deleted' and user.role in ('admin', 'steward', 'storage_admin') %}
+            <form method="post" action="/data/{{ a.id }}/purge" class="inline-form">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <input type="hidden" name="confirm" value="yes">
+              <button class="link link-danger" type="submit"
+                      onclick="return confirm('Безопасно уничтожить запись? Метаданные будут перезаписаны, объём обнулён, восстановление невозможно.');">Уничтожить</button>
+            </form>
+            {% endif %}
+            {% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="10" class="empty">Объекты не найдены.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

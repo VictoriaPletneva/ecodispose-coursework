@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Редактирование' if eq else 'Новое оборудование' }}{% endblock %}
+{% block eyebrow %}Реестр активов{% endblock %}
+{% block heading %}{{ 'Редактирование оборудования' if eq else 'Новое оборудование' }}{% endblock %}
+{% block subtitle %}{{ eq.inv_number if eq else 'Заполните инвентарную карточку — данные попадут в расчёт приоритета списания' }}{% endblock %}
+{% block actions %}<a class="btn btn-ghost" href="{{ '/equipment/' ~ eq.id if eq else '/equipment' }}">Отмена</a>{% endblock %}
+
+{% macro value(field, default='') -%}
+  {%- set v = form.get(field) if form else none -%}
+  {%- if v is none and eq -%}{%- set v = eq|attr(field) -%}{%- endif -%}
+  {{- v if v is not none else default -}}
+{%- endmacro %}
+
+{% block content %}
+<form method="post" action="{{ '/equipment/' ~ eq.id ~ '/edit' if eq else '/equipment/new' }}" class="form">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+
+  <section class="card">
+    <header class="card-head"><div><p class="card-label">Раздел 1</p><h3>Идентификация</h3></div></header>
+    <div class="form-grid">
+      <label class="field"><span>Инвентарный номер *</span>
+        <input name="inv_number" required value="{{ value('inv_number') }}" placeholder="INV-1001"></label>
+      <label class="field"><span>Наименование *</span>
+        <input name="name" required value="{{ value('name') }}" placeholder="Рабочая станция отдела"></label>
+      <label class="field"><span>Тип</span>
+        <select name="type">
+          {% for key, label in types.items() %}
+          <option value="{{ key }}" {{ 'selected' if value('type', 'other') == key }}>{{ label }}</option>
+          {% endfor %}
+        </select></label>
+      <label class="field"><span>Производитель</span>
+        <input name="manufacturer" value="{{ value('manufacturer') }}" placeholder="Dell"></label>
+      <label class="field"><span>Модель</span>
+        <input name="model" value="{{ value('model') }}" placeholder="OptiPlex 7090"></label>
+      <label class="field"><span>Серийный номер</span>
+        <input name="serial_number" value="{{ value('serial_number') }}" placeholder="SN-…"></label>
+    </div>
+  </section>
+
+  <section class="card">
+    <header class="card-head"><div><p class="card-label">Раздел 2</p><h3>Учёт и ответственность</h3></div></header>
+    <div class="form-grid">
+      <label class="field"><span>Подразделение</span>
+        <select name="department_id">
+          <option value="">— не указано —</option>
+          {% for d in departments %}
+          <option value="{{ d.id }}" {{ 'selected' if value('department_id')|string == d.id|string }}>{{ d.name }}</option>
+          {% endfor %}
+        </select></label>
+      <label class="field"><span>Владелец данных</span>
+        <select name="owner_id">
+          <option value="">— не назначен —</option>
+          {% for o in owners %}
+          <option value="{{ o.id }}" {{ 'selected' if value('owner_id')|string == o.id|string }}>{{ o.full_name }}</option>
+          {% endfor %}
+        </select></label>
+      <label class="field"><span>Дата ввода в эксплуатацию</span>
+        <input type="date" name="commissioned_at" value="{{ value('commissioned_at')|string }}"></label>
+      <label class="field"><span>Гарантия до</span>
+        <input type="date" name="warranty_end" value="{{ value('warranty_end')|string }}"></label>
+      <label class="field"><span>Статус</span>
+        <select name="status">
+          {% for key, label in statuses.items() %}
+          <option value="{{ key }}" {{ 'selected' if value('status', 'in_use') == key }}>{{ label }}</option>
+          {% endfor %}
+        </select></label>
+      <label class="field"><span>Местоположение</span>
+        <input name="location" value="{{ value('location') }}" placeholder="Каб. 214"></label>
+      <label class="field"><span>Последняя инвентаризация</span>
+        <input type="date" name="last_inventory_at" value="{{ value('last_inventory_at')|string }}"></label>
+    </div>
+  </section>
+
+  <section class="card">
+    <header class="card-head"><div><p class="card-label">Раздел 3</p><h3>Эксплуатационные и стоимостные показатели</h3></div></header>
+    <div class="form-grid">
+      <label class="field"><span>Состояние (1 — отлично, 5 — неудовлетворительно)</span>
+        <select name="condition_score">
+          {% for n in range(1, 6) %}
+          <option value="{{ n }}" {{ 'selected' if value('condition_score', 3)|string == n|string }}>{{ n }}</option>
+          {% endfor %}
+        </select></label>
+      <label class="field"><span>Критичность для бизнеса (1 — низкая, 5 — высокая)</span>
+        <select name="criticality">
+          {% for n in range(1, 6) %}
+          <option value="{{ n }}" {{ 'selected' if value('criticality', 3)|string == n|string }}>{{ n }}</option>
+          {% endfor %}
+        </select></label>
+      <label class="field"><span>Потребляемая мощность, Вт</span>
+        <input type="number" step="0.1" min="0" name="power_w" value="{{ value('power_w', 0) }}"></label>
+      <label class="field"><span>Масса, кг</span>
+        <input type="number" step="0.1" min="0" name="weight_kg" value="{{ value('weight_kg', 0) }}"></label>
+      <label class="field"><span>Стоимость приобретения, ₽</span>
+        <input type="number" step="0.01" min="0" name="purchase_cost" value="{{ value('purchase_cost', 0) }}"></label>
+      <label class="field"><span>Остаточная стоимость, ₽</span>
+        <input type="number" step="0.01" min="0" name="residual_value" value="{{ value('residual_value', 0) }}"></label>
+      <label class="field"><span>Затраты на ремонты за год, ₽</span>
+        <input type="number" step="0.01" min="0" name="repair_cost_last_year" value="{{ value('repair_cost_last_year', 0) }}"></label>
+    </div>
+    <label class="field"><span>Примечания</span>
+      <textarea name="notes" rows="3" placeholder="История ремонтов, особенности эксплуатации">{{ value('notes') }}</textarea></label>
+    {% if eq and eq.checksum %}
+    <p class="hint">Контрольная сумма SHA-256: <code>{{ eq.checksum }}</code></p>
+    {% endif %}
+  </section>
+
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">{{ 'Сохранить изменения' if eq else 'Добавить оборудование' }}</button>
+    <a class="btn btn-ghost" href="{{ '/equipment/' ~ eq.id if eq else '/equipment' }}">Отмена</a>
+  </div>
+</form>
+{% endblock %}

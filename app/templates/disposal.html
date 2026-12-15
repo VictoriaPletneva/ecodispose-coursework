@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Утилизация{% endblock %}
+{% block eyebrow %}Жизненный цикл активов{% endblock %}
+{% block heading %}Планирование утилизации{% endblock %}
+{% block subtitle %}Кандидаты по приоритету, согласование, безопасное уничтожение данных и экологический эффект{% endblock %}
+{% block actions %}
+  <a class="btn btn-ghost" href="/reports/disposal.csv">Экспорт планов</a>
+{% endblock %}
+
+{% block content %}
+<section class="kpi-grid kpi-grid-4">
+  <article class="card kpi"><p class="card-label">Кандидатов</p><h2>{{ candidates|length }}</h2><p class="hint">Без активных планов</p></article>
+  <article class="card kpi"><p class="card-label">Смета затрат</p><h2>{{ totals.cost|money }}</h2><p class="hint">По всем планам</p></article>
+  <article class="card kpi"><p class="card-label">Ожидаемый доход</p><h2>{{ totals.revenue|money }}</h2><p class="hint">Продажа и материалы</p></article>
+  <article class="card kpi"><p class="card-label">Предотвращённый CO₂</p><h2>{{ totals.co2|num(1) }} <small>кг</small></h2><p class="hint">Оценка по массе</p></article>
+</section>
+
+{% if user.role in ('admin', 'owner', 'steward') %}
+<section class="card">
+  <header class="card-head"><div><p class="card-label">Шаг 1</p><h3>Создать план для кандидата</h3></div>
+    <span class="tag">кандидаты с приоритетом ≥ 40</span></header>
+  {% if candidates %}
+  <form method="post" action="/disposal/new" class="form">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="form-grid">
+      <label class="field field-wide"><span>Оборудование</span>
+        <select name="equipment_id" required>
+          {% for c in candidates %}
+          <option value="{{ c.id }}">{{ c.inv_number }} · {{ c.name }} · приоритет {{ (c.priority * 100)|round(0) }}</option>
+          {% endfor %}
+        </select></label>
+      <label class="field"><span>Способ утилизации</span>
+        <select name="method">
+          {% for key, label in methods.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+        </select></label>
+      <label class="field"><span>Плановая дата</span>
+        <input type="date" name="planned_date" value="{{ today }}"></label>
+      <label class="field"><span>Подрядчик</span>
+        <input name="contractor" placeholder="ООО «Эко-Утилизация»"></label>
+    </div>
+    <label class="field"><span>Обоснование</span>
+      <textarea name="rationale" rows="2" placeholder="Превышен срок службы, высокая стоимость ремонта…"></textarea></label>
+    <button class="btn btn-primary" type="submit">Создать черновик плана</button>
+  </form>
+  {% else %}
+  <p class="empty">Нет кандидатов без активного плана. Новые появятся при изменении состояния оборудования.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="card">
+  <header class="card-head">
+    <div><p class="card-label">Шаг 2</p><h3>Реестр планов</h3></div>
+    <form method="get" action="/disposal" class="inline-form">
+      <select name="status" class="input-compact" onchange="this.form.submit()">
+        <option value="">Все статусы</option>
+        {% for key, label in statuses.items() %}<option value="{{ key }}" {{ 'selected' if status == key }}>{{ label }}</option>{% endfor %}
+      </select>
+    </form>
+  </header>
+  <div class="table-wrap">
+    <table class="table table-compact">
+      <thead><tr><th>Оборудование</th><th>Способ</th><th>Дата</th><th>Статус</th><th>Затраты</th><th>Доход</th><th>CO₂</th><th>Данные</th><th>Действия</th></tr></thead>
+      <tbody>
+      {% for p in plans %}
+        <tr>
+          <td><a class="link" href="/equipment/{{ p.equipment.id }}">{{ p.equipment.inv_number }}</a><small class="cell-sub">{{ p.equipment.name }}</small></td>
+          <td>{{ methods.get(p.method, p.method) }}</td>
+          <td>{{ p.planned_date|date }}</td>
+          <td><span class="badge badge-plan-{{ p.status }}">{{ statuses.get(p.status, p.status) }}</span></td>
+          <td>{{ p.cost_estimate|money }}</td>
+          <td>{{ p.revenue_estimate|money }}</td>
+          <td>{{ p.co2_avoided_kg|num(1) }}</td>
+          <td>{% if p.data_sanitization_required %}<span class="badge badge-bad">санитизация</span>{% else %}<span class="badge badge-good">нет PD</span>{% endif %}</td>
+          <td class="actions-cell">
+            {% if can_manage %}
+              {% if p.status == 'draft' %}
+              <form method="post" action="/disposal/{{ p.id }}/approve" class="inline-form">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                <button class="link" type="submit">Утвердить</button>
+              </form>
+              {% elif p.status == 'approved' %}
+              <form method="post" action="/disposal/{{ p.id }}/execute" class="inline-form execute-form">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                {% if p.data_sanitization_required %}
+                <label class="check-inline check-tiny"><input type="checkbox" name="sanitized" required> PD уничтожены</label>
+                {% endif %}
+                <button class="link" type="submit">Выполнить</button>
+              </form>
+              {% endif %}
+              {% if p.status in ('draft', 'approved') %}
+              <form method="post" action="/disposal/{{ p.id }}/cancel" class="inline-form">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                <button class="link" type="submit">Отменить</button>
+              </form>
+              {% endif %}
+              {% if p.status != 'executed' %}
+              <form method="post" action="/disposal/{{ p.id }}/delete" class="inline-form">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                <button class="link link-danger" type="submit" onclick="return confirm('Удалить план?');">Удалить</button>
+              </form>
+              {% endif %}
+            {% else %}
+              <span class="muted">—</span>
+            {% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="9" class="empty">Планы не созданы.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <header class="card-head"><div><p class="card-label">Шаг 3</p><h3>Кандидаты и рекомендуемые способы</h3></div>
+    <span class="tag">приоритет = 0,35·возраст + 0,20·состояние + 0,20·ремонты + 0,15·энергия + 0,10·критичность</span></header>
+  <div class="table-wrap">
+    <table class="table table-compact">
+      <thead><tr><th>Инв. №</th><th>Наименование</th><th>Тип</th><th>Статус</th><th>Возраст</th><th>Приоритет</th><th>Способ</th><th>Затраты</th><th>Доход</th><th>Санитизация</th></tr></thead>
+      <tbody>
+      {% for c in candidates %}
+        <tr>
+          <td><a class="link" href="/equipment/{{ c.id }}">{{ c.inv_number }}</a></td>
+          <td>{{ c.name }}</td>
+          <td>{{ c.type }}</td>
+          <td>{{ c.status }}</td>
+          <td>{{ c.age_years }} лет</td>
+          <td><div class="score"><span style="width: {{ c.priority * 100 }}%"></span><em>{{ (c.priority * 100)|round(0) }}</em></div></td>
+          <td>{{ c.method_label }}</td>
+          <td>{{ c.cost_estimate|money }}</td>
+          <td>{{ c.revenue_estimate|money }}</td>
+          <td>{% if c.sanitization %}<span class="badge badge-bad">требуется</span>{% else %}<span class="badge badge-good">нет PD</span>{% endif %}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="10" class="empty">Кандидаты не найдены.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

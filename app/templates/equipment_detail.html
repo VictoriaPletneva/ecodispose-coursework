@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}{{ eq.inv_number }}{% endblock %}
+{% block eyebrow %}Карточка оборудования{% endblock %}
+{% block heading %}{{ eq.name }}{% endblock %}
+{% block subtitle %}{{ eq.inv_number }} · {{ eq.manufacturer }} {{ eq.model }} · {{ STATUS_LABELS.get(eq.status, eq.status) }}{% endblock %}
+{% block actions %}
+  {% if user.role in ('admin', 'owner', 'steward') and (user.role != 'owner' or eq.owner_id in (None, user.id)) %}
+  <a class="btn btn-ghost" href="/equipment/{{ eq.id }}/edit">Редактировать</a>
+  {% endif %}
+  {% if user.role in ('admin', 'owner', 'steward') %}
+  <a class="btn btn-ghost" href="/data/new?equipment_id={{ eq.id }}">Добавить данные</a>
+  {% endif %}
+  <a class="btn btn-primary" href="/disposal">К планам утилизации</a>
+{% endblock %}
+
+{% block content %}
+<section class="kpi-grid kpi-grid-4">
+  <article class="card kpi">
+    <p class="card-label">Приоритет списания</p>
+    <h2>{{ (info.priority * 100)|round(0) }} <small>/ 100</small></h2>
+    <div class="mini-bar"><span style="width: {{ info.priority * 100 }}%"></span></div>
+    <p class="hint">{{ info.recommended_method_label }}</p>
+  </article>
+  <article class="card kpi">
+    <p class="card-label">Возраст</p>
+    <h2>{{ info.age_years }} <small>лет</small></h2>
+    <p class="muted">Введено {{ eq.commissioned_at|date }}</p>
+    <p class="hint">Норматив {{ USEFUL_LIFE_YEARS.get(eq.type, 5) if USEFUL_LIFE_YEARS is defined else '—' }} лет</p>
+  </article>
+  <article class="card kpi">
+    <p class="card-label">Состояние</p>
+    <h2>{{ eq.condition_score }} <small>/ 5</small></h2>
+    <p class="muted">Критичность {{ eq.criticality }} / 5</p>
+    <p class="hint">Ремонты за год {{ eq.repair_cost_last_year|money }}</p>
+  </article>
+  <article class="card kpi">
+    <p class="card-label">Энергия</p>
+    <h2>{{ (eq.power_w / 1000 * 8760)|num(0) }} <small>кВт·ч/год</small></h2>
+    <p class="muted">Мощность {{ eq.power_w|num(0) }} Вт</p>
+    <p class="hint">Масса {{ eq.weight_kg|num(1) }} кг</p>
+  </article>
+</section>
+
+<section class="grid-2">
+  <article class="card">
+    <header class="card-head"><div><p class="card-label">Инвентарная карточка</p><h3>Учётные сведения</h3></div></header>
+    <dl class="definition">
+      <div><dt>Тип</dt><dd>{{ TYPE_LABELS.get(eq.type, eq.type) }}</dd></div>
+      <div><dt>Производитель / модель</dt><dd>{{ eq.manufacturer or '—' }} {{ eq.model }}</dd></div>
+      <div><dt>Серийный номер</dt><dd><code>{{ eq.serial_number or '—' }}</code></dd></div>
+      <div><dt>Подразделение</dt><dd>{{ eq.department.name if eq.department else '—' }}</dd></div>
+      <div><dt>Владелец</dt><dd>{{ eq.owner.full_name if eq.owner else '—' }}</dd></div>
+      <div><dt>Гарантия до</dt><dd>{{ eq.warranty_end|date }}</dd></div>
+      <div><dt>Местоположение</dt><dd>{{ eq.location or '—' }}</dd></div>
+      <div><dt>Инвентаризация</dt><dd>{{ eq.last_inventory_at|date }}</dd></div>
+      <div><dt>Стоимость</dt><dd>{{ eq.purchase_cost|money }}</dd></div>
+      <div><dt>Остаточная стоимость</dt><dd>{{ eq.residual_value|money }}</dd></div>
+      <div><dt>SHA-256</dt><dd><code class="checksum">{{ eq.checksum or '—' }}</code></dd></div>
+    </dl>
+    {% if eq.notes %}<p class="note">{{ eq.notes }}</p>{% endif %}
+  </article>
+
+  <article class="card">
+    <header class="card-head"><div><p class="card-label">Расчёт</p><h3>Из чего складывается приоритет</h3></div></header>
+    {% set parts = [
+      ('Возраст', info.age_ratio, 0.35),
+      ('Состояние', info.condition_ratio, 0.20),
+      ('Ремонты', info.repair_ratio, 0.20),
+      ('Энергопотребление', info.energy_ratio, 0.15),
+      ('Обратная критичность', info.criticality_ratio, 0.10)] %}
+    <div class="component-list">
+      {% for name, value, weight in parts %}
+      <div class="component">
+        <div class="component-head"><span><strong>{{ name }}</strong><small>вклад {{ (value * weight * 100)|round(1) }} из {{ (weight * 100)|round(0) }}</small></span>
+          <span class="component-value">{{ (value * 100)|round(0) }}%</span></div>
+        <div class="track"><span class="fill" style="width: {{ [value * 100, 100]|min }}%"></span></div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="estimate">
+      <div><span>Способ</span><strong>{{ info.recommended_method_label }}</strong></div>
+      <div><span>Затраты</span><strong>{{ estimate.cost_estimate|money }}</strong></div>
+      <div><span>Доход</span><strong>{{ estimate.revenue_estimate|money }}</strong></div>
+      <div><span>Чистый эффект</span><strong class="{{ 'pos' if estimate.net_benefit >= 0 else 'neg' }}">{{ estimate.net_benefit|money }}</strong></div>
+      <div><span>CO₂</span><strong>{{ estimate.co2_avoided_kg|num(1) }} кг</strong></div>
+    </div>
+    {% if info.data_sanitization_required %}
+    <div class="alert alert-warn">На носителе есть персональные данные. Перед утилизацией требуется безопасное уничтожение информации.</div>
+    {% endif %}
+  </article>
+</section>
+
+<section class="card">
+  <header class="card-head">
+    <div><p class="card-label">Носитель</p><h3>Объекты данных ({{ assets|length }})</h3></div>
+    <span class="tag">{{ assets|sum(attribute='volume_gb')|num(1) }} ГБ</span>
+  </header>
+  <div class="table-wrap">
+    <table class="table table-compact">
+      <thead><tr><th>Наименование</th><th>Тип</th><th>Объём</th><th>Владелец</th><th>Создан</th><th>Обращение</th><th>Хранить до</th><th>Статус</th><th></th></tr></thead>
+      <tbody>
+      {% for a in assets %}
+        <tr>
+          <td>{{ a.name }}</td>
+          <td>{{ data_type_labels.get(a.data_type, a.data_type) }}</td>
+          <td>{{ a.volume_gb|num(1) }} ГБ</td>
+          <td>{{ a.owner or '—' }}</td>
+          <td>{{ a.created_at_date|date }}</td>
+          <td>{{ a.last_access_at|date }}</td>
+          <td>{{ a.retention_until|date }}</td>
+          <td><span class="badge badge-{{ a.status }}">{{ a.status }}</span></td>
+          <td>{% if user.role in ('admin', 'owner', 'steward') %}<a class="link" href="/data/{{ a.id }}/edit">Изменить</a>{% endif %}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="9" class="empty">На оборудовании не учтено ни одного объекта данных.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="grid-2">
+  <article class="card">
+    <header class="card-head"><div><p class="card-label">Утилизация</p><h3>Планы ({{ plans|length }})</h3></div></header>
+    {% for p in plans %}
+    <div class="plan-row">
+      <div>
+        <strong>{{ METHOD_LABELS.get(p.method, p.method) }}</strong>
+        <p class="muted">{{ p.planned_date|date }} · {{ p.rationale or 'без обоснования' }}</p>
+      </div>
+      <span class="badge badge-plan-{{ p.status }}">{{ PLAN_STATUS_LABELS.get(p.status, p.status) }}</span>
+    </div>
+    {% else %}
+    <p class="empty">План утилизации ещё не создан.</p>
+    {% endfor %}
+  </article>
+
+  {% if user.role in ('admin', 'owner', 'steward') %}
+  <article class="card">
+    <header class="card-head"><div><p class="card-label">Новый план</p><h3>Создать план утилизации</h3></div></header>
+    <form method="post" action="/disposal/new" class="form">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="equipment_id" value="{{ eq.id }}">
+      <div class="form-grid">
+        <label class="field"><span>Способ</span>
+          <select name="method">
+            {% for key, label in METHOD_LABELS.items() %}
+            <option value="{{ key }}" {{ 'selected' if info.recommended_method == key }}>{{ label }}</option>
+            {% endfor %}
+          </select></label>
+        <label class="field"><span>Плановая дата</span>
+          <input type="date" name="planned_date" value=""></label>
+        <label class="field"><span>Подрядчик</span><input name="contractor" placeholder="ООО «Эко-Утилизация»"></label>
+      </div>
+      <label class="field"><span>Обоснование</span>
+        <textarea name="rationale" rows="2" placeholder="Например: превышен нормативный срок службы"></textarea></label>
+      <button class="btn btn-primary" type="submit">Создать черновик</button>
+    </form>
+    {% if user.role in ('admin', 'steward', 'storage_admin') %}
+    <form method="post" action="/equipment/{{ eq.id }}/delete" class="danger-zone"
+          onsubmit="return confirm('Удалить оборудование и все связанные данные? Действие попадёт в аудит.');">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div><strong>Удаление карточки</strong><small>Все объекты данных и планы будут удалены.</small></div>
+      <button class="btn btn-danger" type="submit">Удалить</button>
+    </form>
+    {% endif %}
+  </article>
+  {% endif %}
+</section>
+{% endblock %}

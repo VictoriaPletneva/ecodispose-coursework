@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Аудит{% endblock %}
+{% block eyebrow %}Прослеживаемость{% endblock %}
+{% block heading %}Журнал аудита{% endblock %}
+{% block subtitle %}Все значимые действия хранятся в документной базе TinyDB и не редактируются через интерфейс{% endblock %}
+{% block actions %}<a class="btn btn-ghost" href="/reports/summary.csv">Сводка CSV</a>{% endblock %}
+
+{% block content %}
+<section class="card">
+  <form class="filters" method="get" action="/audit">
+    <label class="field field-inline"><span>Действие</span>
+      <select name="action">
+        <option value="">Все</option>
+        {% for a in actions %}<option value="{{ a }}" {{ 'selected' if action == a }}>{{ a }}</option>{% endfor %}
+      </select></label>
+    <div class="filter-buttons"><button class="btn btn-primary" type="submit">Фильтровать</button>
+      <a class="btn btn-ghost" href="/audit">Сбросить</a></div>
+  </form>
+</section>
+
+<section class="card">
+  <div class="table-wrap">
+    <table class="table table-compact">
+      <thead><tr><th>Время (UTC)</th><th>Пользователь</th><th>Роль</th><th>Действие</th><th>Объект</th><th>ID</th><th>Детали</th></tr></thead>
+      <tbody>
+      {% for e in events %}
+        <tr>
+          <td class="nowrap">{{ e.timestamp.replace('T', ' ') }}</td>
+          <td>{{ e.username }}</td>
+          <td>{{ ROLE_TITLES.get(e.role, e.role) }}</td>
+          <td><span class="badge badge-action">{{ e.action }}</span></td>
+          <td>{{ e.entity }}</td>
+          <td>{{ e.entity_id if e.entity_id is not none else '—' }}</td>
+          <td>{{ e.details }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="empty">Событий нет.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
