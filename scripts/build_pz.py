@@ -62,6 +62,10 @@ def parse_markdown() -> list[dict]:
                     i += 1
                 blocks.append({"type": "table", "caption": caption, "rows": rows})
                 continue
+            elif re.match(r"^\d+\.\s", line):
+                blocks.append({"type": "p", "text": line.strip()})
+                i += 1
+                continue
             elif line.startswith("- "):
                 items = []
                 while i < len(lines) and lines[i].startswith("- "):
@@ -225,7 +229,7 @@ def build_html(toc: list[tuple[str, int, int]]) -> str:
     th, td { border: 1px solid #666; padding: 3pt 4pt; vertical-align: top; text-align: left; }
     th { background: #ece7da; font-weight: bold; }
     .formula { text-indent: 0; text-align: center; font-style: italic; margin: 8pt 0; }
-    pre { font-family: 'Courier New', monospace; font-size: 8pt; line-height: 1.15;
+    pre { font-family: 'Courier New', monospace; font-size: 7.2pt; line-height: 1.12;
           white-space: pre-wrap; background: #f5f3ec; border: 1px solid #ddd; padding: 6pt;
           text-align: left; page-break-inside: avoid; margin: 8pt 0; }
     code { font-family: 'Courier New', monospace; font-size: 11pt; }
@@ -416,7 +420,7 @@ def code_docx(doc, text):
         pf.space_after = Pt(0)
         pf.keep_together = True
         run = p.add_run(line if line else " ")
-        run.font.name = "Courier New"; run.font.size = Pt(8)
+        run.font.name = "Courier New"; run.font.size = Pt(7.5)
         shade(p)
     doc.add_paragraph().paragraph_format.space_after = Pt(0)
 
