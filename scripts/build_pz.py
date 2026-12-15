@@ -329,22 +329,22 @@ def title_page_docx(doc):
     add_para(doc, "высшего образования", center=True, indent=False, size=13)
     add_para(doc, "«Финансовый университет при Правительстве Российской Федерации»",
              center=True, indent=False, size=13)
-    for _ in range(3):
+    for _ in range(2):
         add_para(doc, "", center=True, indent=False)
     add_para(doc, "Кафедра прикладной информатики", center=True, indent=False)
-    for _ in range(7):
+    for _ in range(4):
         add_para(doc, "", center=True, indent=False)
     add_para(doc, "КУРСОВАЯ РАБОТА", bold=True, center=True, indent=False, size=20)
     add_para(doc, "по дисциплине «Экология данных»", center=True, indent=False)
     add_para(doc, f"на тему: «{TITLE}»", bold=True, center=True, indent=False, size=16)
-    for _ in range(8):
+    for _ in range(5):
         add_para(doc, "", center=True, indent=False)
     for line in ("Выполнил(а):", "студент(ка) группы ______", "Плетнева Виктория",
                  "", "Проверил(а):", "______________________"):
         p = add_para(doc, line, indent=False, size=13)
         p.paragraph_format.left_indent = Cm(9)
         p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT
-    for _ in range(5):
+    for _ in range(4):
         add_para(doc, "", center=True, indent=False)
     add_para(doc, "Москва", center=True, indent=False, size=13)
     add_para(doc, "2026", center=True, indent=False, size=13)

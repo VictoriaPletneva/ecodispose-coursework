@@ -28,16 +28,18 @@ def audit_page(request: Request, action: str = "",
 
 
 @router.get("/users")
-def users_page(request: Request, user: User = Depends(require_roles("admin")),
+def users_page(request: Request, user: User = Depends(require_roles("admin", "storage_admin")),
                db: Session = Depends(get_db)):
     users = db.query(User).order_by(User.username).all()
     return render(request, "users.html", {
         "user": user, "users": users, "roles": ROLES, "role_titles": ROLE_TITLES,
+        "can_manage_roles": user.role == "admin",
     })
 
 
 @router.post("/users/new")
-async def create_user(request: Request, user: User = Depends(require_roles("admin")),
+async def create_user(request: Request,
+                      user: User = Depends(require_roles("admin", "storage_admin")),
                       db: Session = Depends(get_db)):
     form = await request.form()
     verify_csrf(request, form.get("csrf"))
@@ -50,6 +52,8 @@ async def create_user(request: Request, user: User = Depends(require_roles("admi
             raise ValueError("Заполните логин и ФИО")
         if role not in ROLES:
             raise ValueError("Неизвестная роль")
+        if user.role == "storage_admin" and role == "admin":
+            raise ValueError("Только администратор может создавать администраторов")
         if db.query(User).filter(User.username == username).first():
             raise ValueError("Такой логин уже существует")
         db.add(User(username=username, full_name=full_name, role=role,
@@ -65,7 +69,7 @@ async def create_user(request: Request, user: User = Depends(require_roles("admi
 
 @router.post("/users/{user_id}/edit")
 async def edit_user(user_id: int, request: Request,
-                    user: User = Depends(require_roles("admin")),
+                    user: User = Depends(require_roles("admin", "storage_admin")),
                     db: Session = Depends(get_db)):
     form = await request.form()
     verify_csrf(request, form.get("csrf"))
@@ -77,6 +81,10 @@ async def edit_user(user_id: int, request: Request,
     try:
         if role not in ROLES:
             raise ValueError("Неизвестная роль")
+        if user.role == "storage_admin":
+            if target.role == "admin":
+                raise ValueError("Администратор хранилища не может изменять администратора")
+            role = target.role  # смена ролей — только у администратора
         if target.id == user.id and (role != "admin" or not is_active):
             raise ValueError("Нельзя лишить себя прав администратора или заблокировать себя")
         if target.role == "admin" and (role != "admin" or not is_active):
@@ -98,13 +106,15 @@ async def edit_user(user_id: int, request: Request,
 
 @router.post("/users/{user_id}/password")
 async def reset_password(user_id: int, request: Request,
-                         user: User = Depends(require_roles("admin")),
+                         user: User = Depends(require_roles("admin", "storage_admin")),
                          db: Session = Depends(get_db)):
     form = await request.form()
     verify_csrf(request, form.get("csrf"))
     target = db.get(User, user_id)
     if not target:
         raise HTTPException(404, "Пользователь не найден")
+    if user.role == "storage_admin" and target.role == "admin":
+        raise HTTPException(403, "Администратор хранилища не может менять пароль администратора")
     try:
         target.password_hash = hash_password(str(form.get("password", "")))
         db.commit()

@@ -33,9 +33,9 @@ def test_steward_can_open_equipment_form_and_backups(steward):
     assert steward.get("/backups").status_code == 200
 
 
-def test_storage_admin_can_open_backups_but_not_users(storage):
+def test_storage_admin_can_open_backups_and_users(storage):
     assert storage.get("/backups").status_code == 200
-    assert storage.get("/users").status_code == 403
+    assert storage.get("/users").status_code == 200
 
 
 def test_admin_can_open_everything(admin):

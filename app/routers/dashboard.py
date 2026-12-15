@@ -43,5 +43,6 @@ def index(request: Request, user: User = Depends(require_user), db: Session = De
         "status_json": data["equipment"]["by_status"],
         "type_json": data["equipment"]["by_type"],
         "candidates_json": data["equipment"]["candidates"][:10],
+        "users_count": db.query(User).count(),
         "now": datetime.now(),
     })

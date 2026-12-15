@@ -14,7 +14,7 @@
       <label class="field"><span>ФИО *</span><input name="full_name" required placeholder="Иванов Иван Иванович"></label>
       <label class="field"><span>Роль</span>
         <select name="role">
-          {% for r in roles %}<option value="{{ r }}" {{ 'selected' if r == 'owner' }}>{{ role_titles.get(r, r) }}</option>{% endfor %}
+          {% for r in roles if can_manage_roles or r != 'admin' %}<option value="{{ r }}" {{ 'selected' if r == 'owner' }}>{{ role_titles.get(r, r) }}</option>{% endfor %}
         </select></label>
       <label class="field"><span>Пароль * (не короче 6 символов)</span><input type="password" name="password" required minlength="6"></label>
     </div>
@@ -35,7 +35,7 @@
             <form method="post" action="/users/{{ u.id }}/edit" class="row-form">
               <input type="hidden" name="csrf" value="{{ csrf }}">
               <input name="full_name" value="{{ u.full_name }}" class="input-compact">
-              <select name="role" class="input-compact">
+              <select name="role" class="input-compact" {{ 'disabled' if not can_manage_roles }}>
                 {% for r in roles %}<option value="{{ r }}" {{ 'selected' if u.role == r }}>{{ role_titles.get(r, r) }}</option>{% endfor %}
               </select>
               <label class="check-inline check-tiny"><input type="checkbox" name="is_active" {{ 'checked' if u.is_active }}> активен</label>

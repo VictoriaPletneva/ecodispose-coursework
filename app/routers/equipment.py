@@ -71,7 +71,7 @@ def list_equipment(request: Request, q: str = "", status: str = "", sort: str = 
     personal = _personal_equipment(db)
     rows = []
     for e in items:
-        info = equipment_priority(e.id and e, e.id in personal)
+        info = equipment_priority(e, e.id in personal)
         if q:
             needle = q.lower()
             if not any(needle in (str(v or "")).lower() for v in

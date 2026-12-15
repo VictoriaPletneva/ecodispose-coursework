@@ -116,7 +116,8 @@
   <article class="card">
     <header class="card-head">
       <div><p class="card-label">Парк оборудования</p><h3>Статусы и типы</h3></div>
-      <a class="link" href="/equipment">Вся таблица →</a>
+      <div class="card-head-right"><span class="tag">{{ users_count }} пользователей</span>
+        <a class="link" href="/equipment">Вся таблица →</a></div>
     </header>
     <div class="chart-row">
       <div class="chart-box"><canvas id="statusChart" height="190" data-status='{{ status_json|tojson }}'></canvas></div>

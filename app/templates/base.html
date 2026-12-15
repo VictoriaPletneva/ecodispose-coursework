@@ -30,7 +30,7 @@
       {% if user.role in ('admin', 'steward', 'storage_admin') %}
       <a class="nav-link {{ 'is-active' if request.url.path.startswith('/backups') }}" href="/backups">Резервные копии</a>
       {% endif %}
-      {% if user.role == 'admin' %}
+      {% if user.role in ('admin', 'storage_admin') %}
       <a class="nav-link {{ 'is-active' if request.url.path.startswith('/users') }}" href="/users">Пользователи</a>
       {% endif %}
       <a class="nav-link {{ 'is-active' if request.url.path.startswith('/settings') }}" href="/settings">Настройки</a>
