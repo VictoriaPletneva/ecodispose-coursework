@@ -1,0 +1,4 @@
+inv_number;name;type;manufacturer;model;serial_number;department;owner;commissioned_at;warranty_end;status;condition_score;criticality;power_w;weight_kg;purchase_cost;residual_value;repair_cost_last_year;location;last_inventory_at;notes
+INV-9101;Рабочая станция диспетчера;pc;Lenovo;ThinkCentre M75q;SN-910101;Операционный блок;owner;2020-04-12;2023-04-12;in_use;3;4;180;6.2;78000;15000;8000;Каб. 312;2026-03-01;Плановая замена в 2026
+INV-9102;Сервер виртуализации;server;HPE;ProLiant DL360 Gen10;SN-910102;ИТ-департамент;;2016-09-01;2019-09-01;to_dispose;5;4;650;19.5;680000;0;120000;Серверная;2025-11-20;Выведен из эксплуатации
+INV-9103;Ноутбук аналитика;laptop;Lenovo;ThinkPad T14;SN-910103;Аналитика;owner;2021-06-15;2024-06-15;in_use;2;3;65;1.8;95000;32000;0;Каб. 405;2026-02-15;Исправен
