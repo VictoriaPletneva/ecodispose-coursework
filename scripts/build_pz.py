@@ -130,8 +130,8 @@ def title_page_html() -> str:
   <p class="tp-topic">на тему: «{html.escape(TITLE)}»</p>
   <div class="tp-author">
     <p>Выполнил(а):</p>
-    <p>студент(ка) группы ______</p>
-    <p>Плетнева Виктория</p>
+    <p>студент(ка) группы ИД23-2</p>
+    <p>Плетнева Виктория Александровна</p>
     <p style="margin-top:8mm">Проверил(а):</p>
     <p>______________________</p>
   </div>
@@ -212,7 +212,7 @@ def build_html(toc: list[tuple[str, int, int]]) -> str:
     .tp-kind { margin-top: 30mm; font-size: 20pt; font-weight: bold; letter-spacing: 1px; }
     .tp-disc { margin-top: 6mm; font-size: 14pt; }
     .tp-topic { margin: 12mm 12mm 0; font-size: 16pt; font-weight: bold; line-height: 1.4; }
-    .tp-author { margin: 23mm 15mm 0 88mm; text-align: left; }
+    .tp-author { margin: 23mm 12mm 0 72mm; text-align: left; }
     .tp-author p { text-align: left; margin: 0 0 3mm; font-size: 13pt; text-indent: 0; }
     .tp-city { margin-top: 25mm; font-size: 13pt; }
     .toc-page { page-break-after: always; }
@@ -343,10 +343,10 @@ def title_page_docx(doc):
     add_para(doc, f"на тему: «{TITLE}»", bold=True, center=True, indent=False, size=16)
     for _ in range(5):
         add_para(doc, "", center=True, indent=False)
-    for line in ("Выполнил(а):", "студент(ка) группы ______", "Плетнева Виктория",
+    for line in ("Выполнил(а):", "студент(ка) группы ИД23-2", "Плетнева Виктория Александровна",
                  "", "Проверил(а):", "______________________"):
         p = add_para(doc, line, indent=False, size=13)
-        p.paragraph_format.left_indent = Cm(9)
+        p.paragraph_format.left_indent = Cm(7.2)
         p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT
     for _ in range(4):
         add_para(doc, "", center=True, indent=False)
